@@ -1,0 +1,437 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Upload Data + Image Matching</title>
+  <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+
+  <style>
+    body{margin:0;font-family:system-ui,Arial;background:#0b1220;color:#eaf0ff}
+    .wrap{max-width:1100px;margin:0 auto;padding:26px}
+    h1{margin:0 0 18px;font-size:30px}
+    .tabs{display:flex;gap:12px;align-items:center;margin-bottom:18px}
+    .tab{padding:12px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:#eaf0ff;cursor:pointer;font-weight:800}
+    .tab.active{background:rgba(79,140,255,.25);border-color:rgba(79,140,255,.55)}
+    .danger{background:rgba(255,90,90,.18);border-color:rgba(255,90,90,.55)}
+    .card{background:rgba(18,26,43,.85);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:18px}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    @media(max-width:900px){.grid{grid-template-columns:1fr}}
+    label{display:block;color:rgba(255,255,255,.7);font-size:12px;margin:10px 0 6px}
+    input, textarea{width:90%;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#eaf0ff;outline:none}
+    textarea{min-height:90px;resize:vertical}
+    .btn{padding:12px 16px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#eaf0ff;font-weight:900;cursor:pointer}
+    .btn.primary{background:rgba(79,140,255,.25);border-color:rgba(79,140,255,.55)}
+    .btn:disabled{opacity:.5;cursor:not-allowed}
+    .status{margin:12px 0;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04)}
+    .error{margin:12px 0;padding:12px;border-radius:12px;border:1px solid rgba(255,90,90,.55);background:rgba(255,90,90,.12);display:none}
+    .two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    @media(max-width:900px){.two{grid-template-columns:1fr}}
+    .boxTitle{font-size:16px;font-weight:900;margin:0 0 10px}
+    .preview{display:flex;gap:12px;border:1px dashed rgba(255,255,255,.18);padding:12px;border-radius:16px;background:rgba(255,255,255,.03)}
+    .img{width:140px;height:140px;border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.6);flex:0 0 auto}
+    .img img{width:100%;height:100%;object-fit:cover}
+    .list{margin-top:16px;display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+    @media(max-width:900px){.list{grid-template-columns:1fr}}
+    .item{display:flex;gap:12px;border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:12px;background:rgba(255,255,255,.03)}
+    .thumb{width:70px;height:70px;border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05)}
+    .thumb img{width:100%;height:100%;object-fit:cover}
+    .muted{color:rgba(255,255,255,.65);font-size:12px}
+    .badge{display:inline-block;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);font-weight:900}
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <h1>Upload Data + Image Matching (Local)</h1>
+
+    <div class="tabs">
+      <button class="tab active" id="tUpload">Main Upload Data</button>
+      <button class="tab" id="tMatch">Matching Image</button>
+      <button class="tab danger" id="btnClear">Clear All Data</button>
+      <span class="badge" id="countBadge">0 records</span>
+    </div>
+
+    <div class="status" id="status">Loading models...</div>
+    <div class="error" id="error"></div>
+
+    <!-- UPLOAD VIEW -->
+    <div class="card" id="viewUpload">
+      <div class="grid">
+        <div>
+          <label>Upload Picture</label>
+          <input type="file" id="uImg" accept="image/*"/>
+
+          <label>Name</label>
+          <input type="text" id="uName" placeholder="e.g. Ali Khan"/>
+
+          <label>Age</label>
+          <input type="number" id="uAge" placeholder="e.g. 25"/>
+
+          <label>CNIC</label>
+          <input type="text" id="uCnic" placeholder="e.g. 12345-1234567-1"/>
+
+          <label>Description</label>
+          <textarea id="uDesc" placeholder="Short description..."></textarea>
+
+          <div style="display:flex;gap:12px;margin-top:12px;align-items:center;">
+            <button class="btn primary" id="btnSave" disabled>Save Record</button>
+          </div>
+          <div class="muted" style="margin-top:8px">Tip: clear lighting wali images use karein.</div>
+        </div>
+
+        <div>
+          <label>Preview</label>
+          <div class="preview">
+            <div class="img" id="uPrev">No image</div>
+            <div class="muted">
+              Saved records neeche show honge.  
+              Matching tab me query image upload karke “Matching” dabayen.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="list" id="recordsList"></div>
+    </div>
+
+    <!-- MATCH VIEW -->
+    <div class="card" id="viewMatch" style="display:none;">
+      <div class="two">
+        <div>
+          <div class="boxTitle">Box 1: Upload Image For Matching</div>
+          <input type="file" id="mImg" accept="image/*"/>
+          <div class="preview" style="margin-top:10px">
+            <div class="img" id="mPrev">No image</div>
+            <div class="muted">Match button par click kar ke scanning start karein.</div>
+          </div>
+
+          <div style="display:flex;gap:10px;margin-top:12px;align-items:center;">
+            <button class="btn primary" id="btnMatch" disabled>Matching</button>
+            <span class="badge" id="matchBadge">Ready</span>
+          </div>
+
+          <div class="muted" style="margin-top:10px" id="topNote"></div>
+        </div>
+
+        <div>
+          <div class="boxTitle">Box 2: Matched Data</div>
+          <div class="preview">
+            <div class="img" id="matchImg">No match</div>
+            <div>
+              <div class="muted">Matched record details yahan show honge.</div>
+              <div style="margin-top:10px">
+                <div><b>Match:</b> <span id="pMatch">0%</span></div>
+                <div><b>Name:</b> <span id="pName">—</span></div>
+                <div><b>Age:</b> <span id="pAge">—</span></div>
+                <div><b>CNIC:</b> <span id="pCnic">—</span></div>
+                <div style="margin-top:6px"><b>Description:</b></div>
+                <div class="muted" id="pDesc">—</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="muted" style="margin-top:10px">
+            Agar record nahi mila, pehle “Main Upload Data” me records add karein.
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+<script>
+  const MODEL_URL = "https://justadudewhohacks.github.io/face-api.js/models";
+
+  const statusEl = document.getElementById("status");
+  const errorEl = document.getElementById("error");
+
+  const tUpload = document.getElementById("tUpload");
+  const tMatch = document.getElementById("tMatch");
+  const viewUpload = document.getElementById("viewUpload");
+  const viewMatch = document.getElementById("viewMatch");
+
+  const btnClear = document.getElementById("btnClear");
+  const countBadge = document.getElementById("countBadge");
+
+  const uImg = document.getElementById("uImg");
+  const uPrev = document.getElementById("uPrev");
+  const uName = document.getElementById("uName");
+  const uAge = document.getElementById("uAge");
+  const uCnic = document.getElementById("uCnic");
+  const uDesc = document.getElementById("uDesc");
+  const btnSave = document.getElementById("btnSave");
+  const recordsList = document.getElementById("recordsList");
+
+  const mImg = document.getElementById("mImg");
+  const mPrev = document.getElementById("mPrev");
+  const btnMatch = document.getElementById("btnMatch");
+  const matchBadge = document.getElementById("matchBadge");
+
+  const matchImg = document.getElementById("matchImg");
+  const pMatch = document.getElementById("pMatch");
+  const pName = document.getElementById("pName");
+  const pAge = document.getElementById("pAge");
+  const pCnic = document.getElementById("pCnic");
+  const pDesc = document.getElementById("pDesc");
+  const topNote = document.getElementById("topNote");
+
+  function showError(msg){
+    errorEl.style.display = "block";
+    errorEl.textContent = msg;
+  }
+  function clearError(){
+    errorEl.style.display = "none";
+    errorEl.textContent = "";
+  }
+
+  // Tabs
+  tUpload.onclick = () => {
+    tUpload.classList.add("active");
+    tMatch.classList.remove("active");
+    viewUpload.style.display = "";
+    viewMatch.style.display = "none";
+  };
+  tMatch.onclick = () => {
+    tMatch.classList.add("active");
+    tUpload.classList.remove("active");
+    viewMatch.style.display = "";
+    viewUpload.style.display = "none";
+  };
+
+  // Preview
+  function previewFile(input, box){
+    box.innerHTML = "No image";
+    const f = input.files?.[0];
+    if(!f) return;
+    const img = document.createElement("img");
+    box.innerHTML = "";
+    box.appendChild(img);
+    const r = new FileReader();
+    r.onload = () => img.src = r.result;
+    r.readAsDataURL(f);
+  }
+  uImg.onchange = () => previewFile(uImg, uPrev);
+  mImg.onchange = () => previewFile(mImg, mPrev);
+
+  // File -> base64
+  function fileToBase64(file){
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // Downscale huge images
+  async function downscaleToCanvas(dataUrl, maxSize = 640) {
+    const img = await faceapi.fetchImage(dataUrl);
+    let { width, height } = img;
+    const scale = Math.min(1, maxSize / Math.max(width, height));
+    width = Math.round(width * scale);
+    height = Math.round(height * scale);
+
+    const canvas = document.createElement("canvas");
+    canvas.width = width; canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(img, 0, 0, width, height);
+    return canvas;
+  }
+
+  function withTimeout(promise, ms=15000){
+    return Promise.race([
+      promise,
+      new Promise((_,rej)=>setTimeout(()=>rej(new Error("Scan timeout (image too heavy/slow PC)")), ms))
+    ]);
+  }
+
+  async function getDescriptor(base64){
+    const canvas = await downscaleToCanvas(base64, 640);
+    const p = faceapi
+      .detectSingleFace(canvas, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 }))
+      .withFaceLandmarks(true)
+      .withFaceDescriptor();
+    const det = await withTimeout(p, 15000);
+    return det ? Array.from(det.descriptor) : null;
+  }
+
+  async function loadModels(){
+    try{
+      statusEl.textContent = "Loading models (online)...";
+      await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL);
+      await faceapi.nets.faceLandmark68TinyNet.loadFromUri(MODEL_URL);
+      await faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL);
+      statusEl.textContent = "✅ Models Loaded. Now you can Save & Match.";
+      btnSave.disabled = false;
+      btnMatch.disabled = false;
+    }catch(e){
+      statusEl.textContent = "❌ Models load failed.";
+      showError(e.message);
+    }
+  }
+
+  async function refreshRecords(){
+    const res = await fetch("/api/records");
+    const data = await res.json();
+    if(!data.ok) return;
+    countBadge.textContent = `${data.count} records`;
+
+    recordsList.innerHTML = "";
+    data.records.forEach(r => {
+      const item = document.createElement("div");
+      item.className = "item";
+      item.innerHTML = `
+        <div class="thumb"><img src="${r.imageBase64}" alt="thumb"></div>
+        <div>
+          <div style="font-weight:900">${escapeHtml(r.name || "—")}</div>
+          <div class="muted">Age: ${escapeHtml(String(r.age ?? "—"))}</div>
+          <div class="muted">CNIC: ${escapeHtml(r.cnic || "—")}</div>
+          <div class="muted">${escapeHtml(r.description || "—")}</div>
+        </div>
+      `;
+      recordsList.appendChild(item);
+    });
+  }
+
+  function escapeHtml(str){
+    return String(str).replace(/[&<>"']/g, s => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+    }[s]));
+  }
+
+  // Save record
+  btnSave.onclick = async () => {
+    clearError();
+    const file = uImg.files?.[0];
+    if(!file) return showError("Upload picture first.");
+
+    try{
+      statusEl.textContent = "Scanning face for enroll...";
+      const base64 = await fileToBase64(file);
+      await new Promise(requestAnimationFrame);
+
+      const descriptor = await getDescriptor(base64);
+      if(!descriptor){
+        statusEl.textContent = "Ready";
+        return showError("Face not detected. Clear front face + good light.");
+      }
+
+      const payload = {
+        imageBase64: base64,
+        name: uName.value.trim(),
+        age: uAge.value ? Number(uAge.value) : null,
+        cnic: uCnic.value.trim(),
+        description: uDesc.value.trim(),
+        descriptor
+      };
+
+      const res = await fetch("/api/enroll", {
+        method:"POST",
+        headers:{ "Content-Type":"application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      const data = await res.json().catch(()=> ({}));
+      statusEl.textContent = "Ready";
+
+      if(!res.ok || !data.ok){
+        return showError("Save failed: " + (data.message || ("HTTP " + res.status)));
+      }
+
+      // reset
+      uImg.value=""; uName.value=""; uAge.value=""; uCnic.value=""; uDesc.value="";
+      uPrev.textContent = "No image";
+
+      await refreshRecords();
+      statusEl.textContent = "✅ Saved!";
+    }catch(e){
+      statusEl.textContent = "Ready";
+      showError(e.message);
+    }
+  };
+
+  // Match
+  btnMatch.onclick = async () => {
+    clearError();
+    topNote.textContent = "";
+    matchBadge.textContent = "Scanning";
+
+    // clear UI
+    matchImg.textContent = "No match";
+    matchImg.innerHTML = "No match";
+    pMatch.textContent = "0%";
+    pName.textContent = "—";
+    pAge.textContent = "—";
+    pCnic.textContent = "—";
+    pDesc.textContent = "—";
+
+    const file = mImg.files?.[0];
+    if(!file){ matchBadge.textContent="Ready"; return showError("Upload image first."); }
+
+    try{
+      statusEl.textContent = "Scanning face for match...";
+      const base64 = await fileToBase64(file);
+      await new Promise(requestAnimationFrame);
+
+      const descriptor = await getDescriptor(base64);
+      statusEl.textContent = "Ready";
+
+      if(!descriptor){
+        matchBadge.textContent = "0%";
+        return showError("Face not detected => 0%.");
+      }
+
+      const res = await fetch("/api/match", {
+        method:"POST",
+        headers:{ "Content-Type":"application/json" },
+        body: JSON.stringify({ descriptor })
+      });
+
+      const data = await res.json().catch(()=> ({}));
+
+      if(!res.ok || !data.ok){
+        matchBadge.textContent = "Ready";
+        return showError("Match failed: " + (data.message || ("HTTP " + res.status)));
+      }
+
+      if(!data.best){
+        matchBadge.textContent = "0%";
+        topNote.textContent = "No close match found.";
+        return;
+      }
+
+      matchBadge.textContent = data.best.percent + "%";
+
+      // show matched image
+      matchImg.innerHTML = `<img src="${data.best.imageBase64}" alt="matched">`;
+
+      pMatch.textContent = data.best.percent + "%";
+      pName.textContent = data.best.name || "—";
+      pAge.textContent  = (data.best.age ?? "—");
+      pCnic.textContent = data.best.cnic || "—";
+      pDesc.textContent = data.best.description || "—";
+
+      if(data.top && data.top.length){
+        topNote.textContent = "Top matches: " + data.top.map(x => `${x.name || "—"} (${x.percent}%)`).join(" , ");
+      }
+    }catch(e){
+      matchBadge.textContent = "Ready";
+      showError(e.message);
+    }
+  };
+
+  // Clear all
+  btnClear.onclick = async () => {
+    if(!confirm("Clear all records from MongoDB?")) return;
+    await fetch("/api/records", { method:"DELETE" });
+    await refreshRecords();
+    alert("All data cleared!");
+  };
+
+  // init
+  loadModels();
+  refreshRecords();
+</script>
+</body>
+</html>
