@@ -1,0 +1,24 @@
+
+data_path: "./data"
+model_save_path: "./models/trained_models"
+image_size: 224
+batch_size: 32
+epochs: 50
+learning_rate: 0.001
+model_type: "custom_cnn"  
+data_augmentation: true
+
+
+conv_filters: [32, 64, 128, 256]
+dense_units: [512, 256]
+dropout_rate: 0.5
+
+
+validation_split: 0.2
+test_split: 0.1
+random_seed: 42
+
+
+early_stopping_patience: 10
+reduce_lr_patience: 5
+model_checkpoint: true

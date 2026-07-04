@@ -1,0 +1,54 @@
+{
+  "eyes": {
+    "men": [
+      "/uploads/eyes/men/eye1.png",
+      "/uploads/eyes/men/eye2.png",
+      "/uploads/eyes/men/eye3.png",
+      "/uploads/eyes/men/eye4.png",
+      "/uploads/eyes/men/eye5.png"
+      
+    ],
+    "women": [
+      "/uploads/eyes/women/eye1.png",
+      "/uploads/eyes/women/eye2.png",
+      "/uploads/eyes/women/eye3.png",
+      "/uploads/eyes/women/eye4.png",
+      "/uploads/eyes/women/eye5.png"
+      
+    ]
+  },
+  "nose": {
+    "men": [
+      "/uploads/nose/men/nose1.png",
+      "/uploads/nose/men/nose2.png",
+      "/uploads/nose/men/nose3.png",
+      "/uploads/nose/men/nose4.png",
+      "/uploads/nose/men/nose5.png"
+      
+    ],
+    "women": [
+      "/uploads/nose/women/nose1.png",
+      "/uploads/nose/women/nose2.png",
+      "/uploads/nose/women/nose3.png",
+      "/uploads/nose/women/nose4.png",
+      "/uploads/nose/women/nose5.png"
+    ]
+  },
+  "lips": {
+    "men": [
+      "/uploads/lips/men/lips1.png",
+      "/uploads/lips/men/lips2.png",
+      "/uploads/lips/men/lips3.png",
+      "/uploads/lips/men/lips4.png",
+      "/uploads/lips/men/lips5.png"
+    ],
+    "women": [
+      "/uploads/lips/women/lips1.png",
+      "/uploads/lips/women/lips2.png",
+      "/uploads/lips/women/lips3.png",
+      "/uploads/lips/women/lips4.png",
+      "/uploads/lips/women/lips5.png"
+    ]
+  }
+
+}

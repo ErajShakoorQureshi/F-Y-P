@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GapGAN Image Enhancer — Hacker Mode</title>
+<style>
+  body { font-family: 'Courier New', monospace; background:#000; color:#39ff14; margin:24px; }
+  .card { max-width:900px; margin:auto; background:#030303; padding:24px; border-radius:12px; box-shadow:0 0 18px #00ff88; border:1px solid #00ff88; }
+  h2 { text-shadow:0 0 12px #00ff88; }
+  .row { display:flex; gap:12px; align-items:center; margin-top:16px; }
+  input[type=file], select { padding:8px 10px; border-radius:6px; background:#001a00; color:#39ff14; border:1px solid #00ff88; }
+  button { background:#00ff88; color:#000; padding:10px 18px; border:0; border-radius:6px; cursor:pointer; font-weight:bold; box-shadow:0 0 14px #00ff88; }
+  button:hover { background:#39ff14; }
+
+  .scanner { width:100%; height:160px; background:repeating-linear-gradient(0deg, rgba(0,255,0,.05) 0px, rgba(0,255,0,.05) 2px, rgba(0,255,0,.1) 2px, rgba(0,255,0,.1) 4px); position:relative; overflow:hidden; margin-top:16px; border:1px solid #00ff88; border-radius:6px; display:none; }
+  .scan-line { position:absolute; top:-40px; width:100%; height:40px; background:rgba(0,255,0,0.2); filter:blur(8px); animation:scan 2s linear infinite; }
+  @keyframes scan { 0% { top:-40px; } 100% { top:200px; } }
+
+  .preview { margin-top:18px; padding:12px; background:#001100; border-radius:8px; border:1px solid #00ff88; }
+  img { max-width:100%; display:block; border-radius:8px; box-shadow:0 0 14px #00ff88; }
+
+  .progress { height:12px; border-radius:6px; background:#003300; margin-top:14px; overflow:hidden; border:1px solid #00ff88; }
+  .bar { height:100%; width:0%; background:linear-gradient(90deg, #00ff88, #39ff14); transition:width .2s; }
+  .log { font-size:14px; margin-top:12px; color:#00ff88; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h2>GapGAN — Hacker Mode Enhancer</h2>
+  <p class="log">System Ready. Upload image for enhancement pipeline.</p>
+
+  <div class="row">
+    <input type="file" id="fileInput" accept="image/*">
+    <select id="typeSelect"><option value="">Loading...</option></select>
+    <button id="uploadBtn">Deploy</button>
+  </div>
+
+  <div class="progress"><div id="bar" class="bar"></div></div>
+
+  <div id="scanner" class="scanner"><div class="scan-line"></div></div>
+
+  <div id="preview" class="preview" style="display:none;">
+    <strong>Original Image:</strong>
+    <img id="origImg" alt="Original Preview">
+  </div>
+
+  <div id="resultPreview" class="preview" style="display:none;">
+    <strong>Enhanced Output:</strong>
+    <img id="resultImg" alt="Enhanced Result">
+  </div>
+
+  <div id="messages" class="log"></div>
+</div>
+<script>
+const BASE_URL = 'http://127.0.0.1:8000/api/gap-gan';
+const fileInput = document.getElementById('fileInput');
+const typeSelect = document.getElementById('typeSelect');
+const uploadBtn = document.getElementById('uploadBtn');
+const origImg = document.getElementById('origImg');
+const resultImg = document.getElementById('resultImg');
+const preview = document.getElementById('preview');
+const resultPreview = document.getElementById('resultPreview');
+const bar = document.getElementById('bar');
+const messages = document.getElementById('messages');
+const scanner = document.getElementById('scanner');
+
+fetch(`${BASE_URL}/enhancement-types`)
+  .then(res => res.json())
+  .then(result => {
+      const types = result.data;
+      typeSelect.innerHTML = '';
+      types.forEach(t => {
+        const opt = document.createElement('option');
+        opt.value = t.value;
+        opt.textContent = t.label;
+        typeSelect.appendChild(opt);
+      });
+  })
+  .catch(() => typeSelect.innerHTML = '<option>default</option>');
+
+fileInput.addEventListener('change', e => {
+  const f = e.target.files[0];
+  if(!f) return;
+  origImg.src = URL.createObjectURL(f);
+  preview.style.display = 'block';
+  resultPreview.style.display = 'none';
+  messages.textContent = '';
+  bar.style.width = '0%';
+});
+
+uploadBtn.addEventListener('click', () => {
+  const file = fileInput.files[0];
+  if(!file) { messages.textContent = 'No file selected.'; return; }
+  const type = typeSelect.value || 'default';
+  const url = `${BASE_URL}/enhance/${encodeURIComponent(type)}`;
+  const formData = new FormData();
+  formData.append('image', file);
+
+  const xhr = new XMLHttpRequest();
+  xhr.open('POST', url);
+  xhr.responseType = 'json';
+
+
+xhr.onload = () => {
+    scanner.style.display = 'none';
+
+    if(xhr.status >= 200 && xhr.status < 300){
+        const res = xhr.response;
+
+       
+        const base64 = res.data.image;
+
+        resultImg.src = "data:image/jpeg;base64," + base64;
+        resultPreview.style.display = 'block';
+        messages.textContent = 'Enhancement Complete. Output Ready.';
+    } else {
+        messages.textContent = `Server error ${xhr.status}`;
+    }
+};
+  scanner.style.display = 'block';
+
+  xhr.upload.onprogress = (e) => {
+    if(e.lengthComputable){
+      const pct = Math.round((e.loaded / e.total) * 100);
+      bar.style.width = pct + '%';
+      messages.textContent = `Uploading... ${pct}%`;
+    }
+  };
+
+//   xhr.onload = () => {
+//     scanner.style.display = 'none';
+//     if(xhr.status >= 200 && xhr.status < 300){
+//       const blob = xhr.response;
+//       resultImg.src = URL.createObjectURL(blob);
+//       resultPreview.style.display = 'block';
+//       messages.textContent = 'Enhancement Complete. Output Ready.';
+//     } else {
+//       messages.textContent = `Server error ${xhr.status}`;
+//     }
+//   };
+
+  xhr.onerror = () => {
+    scanner.style.display = 'none';
+    messages.textContent = 'Network Error';
+  };
+
+  messages.textContent = 'Initializing Pipeline...';
+  xhr.send(formData);
+});
+</script>
+</body>
+</html>

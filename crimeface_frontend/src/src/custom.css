@@ -1,0 +1,4 @@
+.white-placeholder::placeholder {
+  color: #e5e7eb; 
+  opacity: 1;   
+}
